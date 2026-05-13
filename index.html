@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Console — MoMU Framework v1.3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #FFFFFF;
+    --surface:   #FAF9F6;
+    --border:    #EEEBE3;
+    --border-md: #E2DDD1;
+    --text:      #2A2A2E;
+    --text-dim:  #787570;
+    --text-faint:#B5B2AA;
+    --accent:    #E68A73; 
+    --matrix-bg: #FAF9F6;
+    --dot-glow:  rgba(230,138,115,0.2);
+    --ff-serif:  'Cormorant Garamond', Georgia, serif;
+    --ff-mono:   'IBM Plex Mono', 'Courier New', monospace;
+    --q-utopia:   rgba(255, 242, 175, 0.4);
+    --q-collapse:  rgba(244, 167, 157, 0.4);
+    --q-dystopia:  rgba(255, 204, 153, 0.4);
+    --q-graygoo:   rgba(209, 209, 214, 0.4);
+    --pastel-red: #F4A79D;
+    --pastel-orange: #FFCC99;
+    --pastel-yellow: #FFF2AF;
+  }
+
+  [data-theme="dark"] {
+    --bg: #121214; --surface: #1A1A1D; --border: #2A2A2E; --border-md: #36363B;
+    --text: #E5E0D5; --text-dim: #9A9590; --matrix-bg: #1A1A1D;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--ff-serif); transition: background 1.5s ease; line-height: 1.5; overflow-y: auto; }
+  .page { max-width: 1700px; margin: 0 auto; padding: 0 2.5rem 5rem; }
+
+  .title-block { padding: 5rem 0 3rem; }
+  .series-tag { font-family: var(--ff-mono); font-size: 1rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.25em; margin-bottom: 1.2rem; }
+  .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 4rem; }
+  .title-block h1 { font-size: 2.5rem; font-weight: 300; letter-spacing: -0.01em; line-height: 1.1; margin-bottom: 1rem; flex: 1; }
+  .console-sub { font-family: var(--ff-serif); font-size: 1.2rem; color: var(--text-dim); line-height: 1.4; white-space: nowrap; }
+
+  .theme-toggle { background: none; border: 1px solid var(--border-md); width: 48px; height: 48px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; color: var(--text-dim); flex-shrink: 0; }
+  .theme-toggle svg { width: 20px; height: 20px; fill: currentColor; }
+
+  .main-grid { 
+    display: grid; 
+    grid-template-columns: 260px 1fr 1fr; 
+    grid-template-areas: 
+      "sidebar matrix topo"
+      "sidebar narrative narrative";
+    gap: 2rem; 
+    align-items: start; 
+  }
+  
+  .left-sidebar { grid-area: sidebar; display: flex; flex-direction: column; }
+  
+  .matrix-area { 
+    grid-area: matrix; 
+    display: flex; 
+    align-items: center; 
+    gap: 20px; 
+    position: relative; 
+    justify-content: center; 
+    margin-top: 3rem; 
+    padding-left: 8rem; 
+  }
+
+  .topo-section { 
+    grid-area: topo; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    padding-right: 4rem;
+  }
+  
+  .narrative-panel { 
+    grid-area: narrative; 
+    width: 100%; 
+    max-width: 950px; 
+    padding: 2.5rem 0 6rem; 
+    border-top: none; 
+    margin-left: 5rem; 
+    min-height: 400px;
+  }
+
+  .control-label { font-family: var(--ff-mono); font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; margin: 2rem 0 0.8rem; display: block; font-weight: 500; }
+  .control-label:first-child { margin-top: 0; }
+
+  .overlay-toggle-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem;
+    border: 1px solid var(--border-md);
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: 0.3s;
+    background: var(--bg);
+  }
+  .overlay-toggle-wrap:hover { border-color: var(--accent); }
+  .toggle-label-stack { display: flex; flex-direction: column; gap: 2px; }
+  .toggle-text { font-family: var(--ff-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); transition: 0.3s; }
+  .toggle-text.active-view { color: var(--accent); font-weight: 600; }
+  
+  .toggle-switch {
+    width: 32px; height: 16px;
+    background: var(--border-md);
+    border-radius: 12px;
+    position: relative;
+    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .toggle-switch::after {
+    content: "";
+    position: absolute;
+    width: 10px; height: 10px;
+    background: white;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .overlay-active .toggle-switch { background: var(--accent); }
+  .overlay-active .toggle-switch::after { left: 19px; }
+
+  .slider-group { margin-bottom: 1.5rem; }
+  .slider-header { display: flex; justify-content: space-between; font-family: var(--ff-mono); font-size: 0.75rem; color: var(--text); text-transform: uppercase; margin-bottom: 0.8rem; }
+  input[type="range"] { -webkit-appearance: none; width: 100%; height: 1px; background: var(--border-md); outline: none; pointer-events: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 1px solid var(--text); }
+  
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom: 0.4rem; }
+  .t-btn { font-family: var(--ff-mono); font-size: 0.6rem; padding: 0.6rem 0.3rem; background: transparent; border: 1px solid var(--border); color: var(--text-dim); cursor: pointer; transition: 0.2s; text-transform: uppercase; text-align: center; }
+  .t-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: rgba(230,138,115,0.08); }
+  .t-btn:disabled { opacity: 0.2; cursor: not-allowed; border-color: var(--border-md); }
+
+  .scenario-stack { display: flex; flex-direction: column; gap: 0.4rem; }
+  .s-btn { font-family: var(--ff-mono); font-size: 0.65rem; padding: 0.8rem 1rem; background: transparent; border: 1px solid var(--border-md); color: var(--text-dim); cursor: pointer; transition: 0.4s ease; text-transform: uppercase; letter-spacing: 0.08em; text-align: left; position: relative; overflow: hidden; }
+  .s-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(230,138,115,0.08); }
+
+  .s-btn.active-all { background: var(--surface); border-color: var(--text-dim); color: var(--text); }
+  .s-btn.active-clash { 
+    background: linear-gradient(to bottom right, var(--q-dystopia) 50%, transparent 50%),
+                linear-gradient(to bottom left, var(--q-utopia) 50%, transparent 50%),
+                linear-gradient(to top right, var(--q-collapse) 50%, transparent 50%),
+                linear-gradient(to top left, var(--q-graygoo) 50%, transparent 50%);
+    background-size: 50% 50%; background-repeat: no-repeat;
+    background-position: top left, top right, bottom left, bottom right;
+    border-color: var(--text-dim); color: var(--text); 
+  }
+  .s-btn.active-takeover { background: var(--q-graygoo); border-color: #B5B2AA; color: var(--text); }
+  .s-btn.active-enclosure { background: var(--q-dystopia); border-color: var(--pastel-orange); color: var(--text); }
+  .s-btn.active-collapse { background: var(--q-collapse); border-color: var(--pastel-red); color: var(--text); }
+  .s-btn.active-uplift { background: var(--q-utopia); border-color: #E6D690; color: var(--text); }
+
+  .y-axis-labels { display: flex; flex-direction: column; justify-content: space-between; height: 450px; font-family: var(--ff-mono); font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; padding: 10px 0; }
+  .matrix-box { width: 450px; height: 450px; position: relative; }
+  #matrix { width: 100%; height: 100%; border: 1.5px solid var(--border-md); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; background: var(--matrix-bg); position: relative; overflow: hidden; }
+  .x-axis-labels { display: flex; justify-content: space-between; width: 450px; font-family: var(--ff-mono); font-size: 0.7rem; color: var(--text-faint); text-transform: uppercase; margin-top: 10px; }
+
+  .quad { border: 0.5px solid var(--border); display: flex; padding: 15px; position: relative; transition: background 0.8s ease; cursor: pointer; }
+  .quad.active-utopia { background: var(--q-utopia); }
+  .quad.active-dystopia { background: var(--q-dystopia); }
+  .quad.active-collapse { background: var(--q-collapse); }
+  .quad.active-graygoo { background: var(--q-graygoo); }
+  
+  .quad-name { font-family: var(--ff-mono); font-size: 0.7rem; color: var(--text); text-transform: uppercase; opacity: 0.6; pointer-events: none; letter-spacing: 0.08em; line-height: 1.4; z-index: 2; position: absolute; padding: 10px; }
+  
+  #q-clash-box { position: absolute; top: 50%; left: 50%; width: 180px; height: 180px; transform: translate(-50%, -50%); background: var(--matrix-bg); border: 1.5px solid var(--border-md); z-index: 5; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; cursor: pointer; }
+  .clash-sub-quad { width: 100%; height: 100%; transition: background 0.8s ease; }
+  .clash-mode .csq-0 { background: var(--pastel-red); opacity: 0.4; }
+  .clash-mode .csq-1 { background: var(--pastel-orange); opacity: 0.4; }
+  .clash-mode .csq-2 { background: var(--pastel-yellow); opacity: 0.4; }
+  .clash-mode .csq-3 { background: #EEEBE3; opacity: 0.4; }
+
+  #dot { position: absolute; width: 16px; height: 16px; background: var(--accent); border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 12px var(--dot-glow); z-index: 20; border: 2px solid var(--bg); pointer-events: none; transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1), top 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+  .topo-wrapper { width: 400px; height: 400px; display: flex; align-items: center; justify-content: center; }
+  #topo-svg { width: 100%; height: 100%; overflow: visible; background: transparent; }
+  .hex-cell { transition: fill 0.8s ease, stroke 0.8s ease; stroke-width: 1px; fill-opacity: 0.8; stroke: var(--border-md); }
+  .culture-circle { transition: fill 0.8s ease, r 0.8s ease, opacity 0.5s ease; stroke: none; }
+
+  .legend-container { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 420px; padding: 1rem; border-top: 1px solid var(--border); }
+  .legend-row { display: grid; grid-template-columns: 100px 1fr 1fr 1fr; gap: 0.5rem; align-items: center; }
+  .legend-label { font-family: var(--ff-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-faint); font-weight: 500; }
+  .key-item { display: flex; align-items: center; gap: 0.5rem; font-family: var(--ff-mono); font-size: 0.6rem; text-transform: uppercase; color: var(--text-dim); }
+  .key-visual { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+  .key-hex-icon { width: 16px; height: 16px; transition: fill 0.5s, stroke 0.5s; }
+  .key-circ-icon { border-radius: 50%; transition: background 0.5s, width 0.3s, height 0.3s; }
+
+  #scenario-sub { font-family: var(--ff-mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.5rem; display: block; text-transform: uppercase; letter-spacing: 0.1em; }
+  #scenario-name { font-size: 2.8rem; font-weight: 300; margin-bottom: 1.2rem; line-height: 1.1; display: block; letter-spacing: -0.02em; white-space: nowrap; }
+  
+  .narrative-content { font-size: 1.2rem; line-height: 1.6; color: var(--text); font-weight: 300; }
+  .narrative-content p { margin-bottom: 1.5rem; }
+  
+  .glossary-item { margin-bottom: 2rem; }
+  .glossary-title { font-family: var(--ff-serif); font-size: 1.4rem; color: #000000; font-weight: 600; display: block; margin-bottom: 0.6rem; }
+  [data-theme="dark"] .glossary-title { color: #FFFFFF; }
+  .status-line { margin-top: 2rem; font-style: italic; color: var(--text-dim); display: block; border-left: 2px solid var(--accent); padding-left: 1.5rem; }
+  .status-label { font-family: var(--ff-mono); font-size: 0.85rem; color: var(--accent); text-transform: uppercase; font-weight: 600; font-style: normal; margin-right: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="title-block">
+    <div class="series-tag">Next-Generation Macrostrategy</div>
+    <div class="title-row">
+      <div style="flex:1; min-width: 0;">
+        <h1>The Mechanics of Meta-Utopia: A Typology of Post-AGI Cultural Attractor States</h1>
+        <div class="console-sub">the console of a civilisational designer with control over two critical variables: the intra-cultural self-reproduction (integrity) and inter-cultural self-protection (permeability) of sub-topias</div>
+      </div>
+      <button onclick="toggleTheme()" class="theme-toggle">
+        <svg viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="left-sidebar">
+      <span class="control-label">View Layer Primary</span>
+      <div class="overlay-toggle-wrap" id="layer-toggle" onclick="toggleLayer()">
+        <div class="toggle-label-stack">
+          <span class="toggle-text" id="label-integrity">Integrity (Hex)</span>
+          <span class="toggle-text" id="label-status">Status (Hex)</span>
+        </div>
+        <div class="toggle-switch"></div>
+      </div>
+
+      <div class="overlay-toggle-wrap" id="circle-toggle" onclick="toggleCircles()">
+        <div class="toggle-label-stack">
+          <span class="toggle-text" id="label-circle-on">Overlay On</span>
+          <span class="toggle-text" id="label-circle-off">Overlay Off</span>
+        </div>
+        <div class="toggle-switch"></div>
+      </div>
+
+      <span class="control-label">Variables</span>
+      <div class="slider-group"><div class="slider-header"><span>Integrity</span><span id="ival">50%</span></div><input type="range" id="isl" min="0" max="100" value="50"></div>
+      <div class="slider-group"><div class="slider-header"><span>Permeability</span><span id="pval">50%</span></div><input type="range" id="psl" min="0" max="100" value="50"></div>
+      
+      <span class="control-label">Transitions</span>
+      <div class="btn-grid">
+        <button id="btn-i-up" class="t-btn" onclick="moveCommand('integrity', 1)">+ Int</button>
+        <button id="btn-i-dn" class="t-btn" onclick="moveCommand('integrity', -1)">- Int</button>
+        <button id="btn-p-up" class="t-btn" onclick="moveCommand('permeability', 1)">+ Perm</button>
+        <button id="btn-p-dn" class="t-btn" onclick="moveCommand('permeability', -1)">- Perm</button>
+        <button id="btn-b-up" class="t-btn" onclick="snapTo(100, 100)">++ Both</button>
+        <button id="btn-b-dn" class="t-btn" onclick="snapTo(0, 0)">-- Both</button>
+      </div>
+      <button class="t-btn" style="width: 100%; margin-top:0.4rem;" onclick="snapTo(50, 50)">Reset Balance (50/50)</button>
+
+      <span class="control-label">Scenarios</span>
+      <div class="scenario-stack">
+        <button id="s-all" class="s-btn" onclick="showGlossary()">All Scenarios</button>
+        <button id="s-clash" class="s-btn" onclick="snapTo(50, 50)">Clash</button>
+        <button id="s-takeover" class="s-btn" onclick="snapTo(0, 100)">Takeover</button>
+        <button id="s-enclosure" class="s-btn" onclick="snapTo(100, 0)">Enclosure</button>
+        <button id="s-collapse" class="s-btn" onclick="snapTo(0, 0)">Collapse</button>
+        <button id="s-uplift" class="s-btn" onclick="snapTo(100, 100)">Uplift</button>
+      </div>
+    </div>
+
+    <div class="matrix-area">
+      <div class="y-axis-labels"><span>High</span><span style="writing-mode: vertical-rl; transform: rotate(180deg); color: var(--text-dim); font-weight: 500; letter-spacing: 0.1em;">Integrity</span><span>Low</span></div>
+      <div class="matrix-box">
+        <div id="matrix">
+          <div class="quad" id="q-dystopia" onclick="snapTo(100,0)"><span class="quad-name" style="top:0;left:0;">Meta-Dystopian Enclosure</span></div>
+          <div class="quad" id="q-utopia" onclick="snapTo(100,100)"><span class="quad-name" style="top:0;right:0;text-align:right;">Meta-Utopian Uplift</span></div>
+          <div class="quad" id="q-collapse" onclick="snapTo(0,0)"><span class="quad-name" style="bottom:0;left:0;">Cultural Collapse</span></div>
+          <div class="quad" id="q-graygoo" onclick="snapTo(0,100)"><span class="quad-name" style="bottom:0;right:0;text-align:right;">Mono-Cultural Takeover</span></div>
+          <div id="q-clash-box" onclick="snapTo(50,50)">
+              <div class="clash-sub-quad csq-0"></div><div class="clash-sub-quad csq-1"></div>
+              <div class="clash-sub-quad csq-2"></div><div class="clash-sub-quad csq-3"></div>
+              <div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;justify-content:center;align-items:center;z-index:6;padding:10px;text-align:center;pointer-events:none;"><span class="quad-name" style="position:relative;opacity:1;font-size:0.6rem;color:var(--text);padding:0;">The Clash of Civilisations</span></div>
+          </div>
+          <div id="dot"></div>
+        </div>
+        <div class="x-axis-labels"><span>Low</span><span style="color: var(--text-dim); font-weight: 500; letter-spacing: 0.1em;">Permeability</span><span>High</span></div>
+      </div>
+    </div>
+
+    <div class="topo-section">
+      <span class="control-label">Topological State</span>
+      <div class="topo-wrapper"><svg id="topo-svg" viewBox="-150 -150 300 300"><g id="mesh-container"></g></svg></div>
+      
+      <div class="legend-container">
+        <div class="legend-row">
+            <span class="legend-label" id="hex-label">Structural</span>
+            <div class="key-item">
+                <div class="key-visual"><svg class="key-hex-icon" id="kh-1" viewBox="0 0 20 20"><polygon points="10,1 18.6,6 18.6,14 10,19 1.4,14 1.4,6"/></svg></div>
+                <span id="kh-t1">Low</span>
+            </div>
+            <div class="key-item">
+                <div class="key-visual"><svg class="key-hex-icon" id="kh-2" viewBox="0 0 20 20"><polygon points="10,1 18.6,6 18.6,14 10,19 1.4,14 1.4,6"/></svg></div>
+                <span id="kh-t2">Med</span>
+            </div>
+            <div class="key-item">
+                <div class="key-visual"><svg class="key-hex-icon" id="kh-3" viewBox="0 0 20 20"><polygon points="10,1 18.6,6 18.6,14 10,19 1.4,14 1.4,6"/></svg></div>
+                <span id="kh-t3">High</span>
+            </div>
+        </div>
+
+        <div class="legend-row" id="legend-circ-row">
+            <span class="legend-label" id="circ-label">Moral</span>
+            <div class="key-item">
+                <div class="key-visual"><div class="key-circ-icon" id="kc-1" style="width:7px; height:7px;"></div></div>
+                <span id="kc-t1">Utopia</span>
+            </div>
+            <div class="key-item">
+                <div class="key-visual"><div class="key-circ-icon" id="kc-2" style="width:7px; height:7px;"></div></div>
+                <span id="kc-t2">Dystopia</span>
+            </div>
+            <div class="key-item">
+                <div class="key-visual"><div class="key-circ-icon" id="kc-3" style="width:7px; height:7px;"></div></div>
+                <span id="kc-t3">Mixed</span>
+            </div>
+        </div>
+
+        <div class="legend-row">
+            <span class="legend-label">Permeability</span>
+            <div class="key-item">
+                <div class="key-visual"><svg class="key-hex-icon" viewBox="0 0 20 20" style="fill:none; stroke:#F4A79D; stroke-width:2;"><polygon points="10,1 18.6,6 18.6,14 10,19 1.4,14 1.4,6"/></svg></div>
+                <span>Low</span>
+            </div>
+            <div class="key-item">
+                <div class="key-visual"><svg class="key-hex-icon" viewBox="0 0 20 20" style="fill:none; stroke:#FFCC99; stroke-width:2;"><polygon points="10,1 18.6,6 18.6,14 10,19 1.4,14 1.4,6"/></svg></div>
+                <span>Med</span>
+            </div>
+            <div class="key-item">
+                <div class="key-visual"><svg class="key-hex-icon" viewBox="0 0 20 20" style="fill:none; stroke:#FFF2AF; stroke-width:2;"><polygon points="10,1 18.6,6 18.6,14 10,19 1.4,14 1.4,6"/></svg></div>
+                <span>High</span>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="narrative-panel">
+      <span id="scenario-sub"></span>
+      <h2 id="scenario-name"></h2>
+      <div id="narrative-body" class="narrative-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PASTEL_FILLS = ["#F4A79D", "#FFCC99", "#FFF2AF"];
+const PASTEL_BORDERS = ["#E68A73", "#F2B880", "#E6D690"];
+const MORAL_STATUS = ["white", "black", "grey"];
+const TAKE_YELLOW = "#FFF2AF";
+const TARGET_GRAY = "#D1D1D6";
+
+const SCENARIOS = {
+  clash: { name: "The Clash of Civilisations (Cultural Competition & Conflict)", sub: "Medium Integrity × Medium Permeability", body: `<p>Welcome to the present. Both dials sit at their historical defaults — and your civilisation map shows what this actually looks like: a dozen major cultures, each with enough internal coherence to maintain a distinct identity, each with enough porosity to be influenced by, and to influence, its neighbours.</p><p>This is the Westphalian inheritance: a fragile balance of soft power maintained not by design but by the mutual inadequacy of all parties to take over completely.</p><span class="status-line"><span class="status-label">Status:</span>From this underdetermined hybrid condition, civilisation is pulled towards four attractors, one desirable, the three others, catastrophic.</span>` },
+  utopia: { name: "Meta-Utopian Uplift (Epistemic Equilibria)", sub: "High Integrity × High Permeability", body: `<p>You've threaded the needle. Both dials are high, and what you've designed is the only attractor state in this framework that isn't a catastrophe.</p><p>Boundaries between subutopias are open: people can exit the community they were born into and join one that fits them. Selective pressure drives moral progress.</p><span class="status-line"><span class="status-label">Status:</span>Desirable state. Integrity decay → mono-cultural takeover. Permeability collapse → Meta-Dystopian Enclosure.</span>` },
+  dystopia: { name: "Meta-Dystopian Enclosure (Localised Lock-Ins)", sub: "High Integrity × Low Permeability", body: `<p>The walls went up. You reduced permeability — reasonably enough, at first. The memetic threats were real: targeted propaganda, AI-optimised influence operations, the soft-power reach of expansionist cultures.</p><p>What you've built is a landscape of sealed gardens. Some are genuinely utopian inside — well-governed, internally consensual, morally coherent. Most are not.</p><span class="status-line"><span class="status-label">Status:</span>Catastrophic. The escape requires the enclosed subutopias to want to open.</span>` },
+  graygoo: { name: "Mono-Cultural Takeover (Gray Goo)", sub: "Low Integrity × High Permeability", body: `<p>The flood came. You raised permeability but left the internal integrity of most cultures depleted. One by one, the distinct colours converged to a single hue. By the time any subutopia recognised what was happening, its immune system was already compromised.</p><span class="status-line"><span class="status-label">Status:</span>Catastrophic. Likely unrecoverable. Once cultural diversity is lost to mono-culture, no internal pressure can regenerate it.</span>` },
+  collapse: { name: "Cultural Collapse (Permanent Plateau)", sub: "Low Integrity × Low Permeability", body: `<p>Both systems failed. Internal integrity collapsed first. populations sharing geography but not meaning. The borders remained closed because of defensive reflex outlasting the culture it was defending.</p><p>The borders, meanwhile, remained closed. Not because anyone chose enclosure deliberately, but because the defensive reflex outlasted the culture it was defending.</p><span class="status-line"><span class="status-label">Status:</span>Catastrophic. Plateau condition. Recoverable only if sufficient internal stimulus arrives.</span>` }
+};
+
+const GLOSSARY = {
+    title: "Civilisation-Scale Cultural Attractors: Four Futures",
+    sub: "Structural Overview",
+    body: `
+    <div class="glossary-item"><span class="glossary-title">The Clash of Civilisations</span><p>An underdetermined, hybrid condition where multiple cultures compete for survival and supremacy through soft and hard power.</p></div>
+    <div class="glossary-item"><span class="glossary-title">Meta-Utopian Uplift</span><p>The only positive attractor: a state where high integrity allows for distinct moral experiments and high permeability allows for free movement and selective pressure toward better governance.</p></div>
+    <div class="glossary-item"><span class="glossary-title">Meta-Dystopian Enclosure</span><p>A state of high internal coherence but zero external movement. Without the threat of exit, sub-topias often degrade into localized totalities or stagnant "sealed gardens."</p></div>
+    <div class="glossary-item"><span class="glossary-title">Mono-Cultural Takeover</span><p>A "Gray Goo" scenario where low internal integrity leads to the total erasure of cultural diversity, as the most aggressive memetic strain overwrites all others.</p></div>
+    <div class="glossary-item"><span class="glossary-title">Cultural Collapse</span><p>The total failure of both internal meaning and external exchange, resulting in a permanent plateau of low-complexity survival.</p></div>
+    `
+};
+
+let integrity = 50, permeability = 50, hexNodes = [], transitionTimers = [], currentScenario = null, animationFrame, visitedHexes = new Set(), enclosureVisited = new Set(), contagionMoral = null;
+let isStatusPrimary = false, areCirclesVisible = false, isTakeoverComplete = false;
+
+function initContiguousSphere() {
+  const container = document.getElementById('mesh-container');
+  const radius = 135, hexSize = 12, layers = 6;
+  const getNeighbors = (q, r) => [[q+1, r], [q+1, r-1], [q, r-1], [q-1, r], [q-1, r+1], [q, r+1]];
+  const nodeMap = new Map();
+  for (let q = -layers; q <= layers; q++) {
+    for (let r = Math.max(-layers, -q - layers); r <= Math.min(layers, -q + layers); r++) {
+      const x = hexSize * (Math.sqrt(3) * q + Math.sqrt(3) / 2 * r), y = hexSize * (3 / 2 * r);
+      if (Math.sqrt(x*x + y*y) < radius) {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${x}, ${y})`);
+        const hex = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        const pts = []; for(let a=0; a<6; a++) { const ang = (Math.PI/3)*a + (Math.PI/6); pts.push(`${Math.cos(ang)*hexSize * 1.05},${Math.sin(ang)*hexSize * 1.05}`); }
+        hex.setAttribute("points", pts.join(" ")); hex.setAttribute("class", "hex-cell");
+        const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circ.setAttribute("r", "3.5"); circ.setAttribute("class", "culture-circle");
+        g.appendChild(hex); g.appendChild(circ);
+        container.appendChild(g); 
+        const node = { el: hex, circ: circ, q, r, x, y, neighbors: [], 
+                       fIdx: Math.floor(Math.random()*3), bIdx: Math.floor(Math.random()*3),
+                       mIdx: Math.floor(Math.random()*3),
+                       wasUtopian: false }; // Track utopian history
+        hexNodes.push(node); nodeMap.set(`${q},${r}`, node);
+      }
+    }
+  }
+  hexNodes.forEach(node => { getNeighbors(node.q, node.r).forEach(([nq, nr]) => { const neighbor = nodeMap.get(`${nq},${nr}`); if (neighbor) node.neighbors.push(neighbor); }); });
+}
+
+function toggleLayer() {
+    isStatusPrimary = !isStatusPrimary;
+    document.getElementById('layer-toggle').classList.toggle('overlay-active', isStatusPrimary);
+    document.getElementById('label-status').classList.toggle('active-view', isStatusPrimary);
+    document.getElementById('label-integrity').classList.toggle('active-view', !isStatusPrimary);
+    updateLegendUI();
+    renderTopology(); 
+}
+
+function toggleCircles() {
+    areCirclesVisible = !areCirclesVisible;
+    document.getElementById('circle-toggle').classList.toggle('overlay-active', areCirclesVisible);
+    document.getElementById('label-circle-on').classList.toggle('active-view', areCirclesVisible);
+    document.getElementById('label-circle-off').classList.toggle('active-view', !areCirclesVisible);
+    document.getElementById('legend-circ-row').style.opacity = areCirclesVisible ? "1" : "0.2";
+    renderTopology(); 
+}
+
+function updateLegendUI() {
+    const hLab = document.getElementById('hex-label');
+    const cLab = document.getElementById('circ-label');
+    if (isStatusPrimary) {
+        hLab.textContent = "Status (Hex)";
+        cLab.textContent = "Integrity (Circ)";
+        for(let i=1; i<=3; i++) {
+            document.getElementById(`kh-${i}`).style.fill = MORAL_STATUS[i-1];
+            document.getElementById(`kh-t${i}`).textContent = i==1?"Utopia":i==2?"Dystopia":"Mixed";
+            const c = document.getElementById(`kc-${i}`);
+            c.style.background = PASTEL_FILLS[i-1];
+            document.getElementById(`kc-t${i}`).textContent = i==1?"Low":i==2?"Med":"High";
+        }
+    } else {
+        hLab.textContent = "Integrity (Hex)";
+        cLab.textContent = "Status (Circ)";
+        for(let i=1; i<=3; i++) {
+            document.getElementById(`kh-${i}`).style.fill = PASTEL_FILLS[i-1];
+            document.getElementById(`kh-t${i}`).textContent = i==1?"Low":i==2?"Med":"High";
+            const c = document.getElementById(`kc-${i}`);
+            c.style.background = MORAL_STATUS[i-1];
+            document.getElementById(`kc-t${i}`).textContent = i==1?"Utopia":i==2?"Dystopia":"Mixed";
+        }
+    }
+}
+
+function renderTopology() {
+    hexNodes.forEach(node => {
+        if (currentScenario === 'clash') {
+            const integrityColor = PASTEL_FILLS[node.fIdx];
+            const moralColor = MORAL_STATUS[node.mIdx];
+            node.el.style.fill = isStatusPrimary ? moralColor : integrityColor;
+            node.circ.style.fill = isStatusPrimary ? integrityColor : moralColor;
+            node.el.style.stroke = PASTEL_BORDERS[node.bIdx];
+            node.el.style.strokeWidth = "1px";
+        } else if (currentScenario === 'utopia' && visitedHexes.has(node)) {
+            const upliftColor = "#FFF2AF"; 
+            const utopiaWhite = MORAL_STATUS[0];
+            node.el.style.fill = isStatusPrimary ? utopiaWhite : upliftColor;
+            node.circ.style.fill = isStatusPrimary ? upliftColor : MORAL_STATUS[node.mIdx];
+        } else if (currentScenario === 'dystopia' && enclosureVisited.has(node)) {
+            const integrityColor = "#FFF2AF";
+            // Check if node was previously utopian to keep it white
+            const moralColor = (node.wasUtopian || node.mIdx === 0) ? 'white' : MORAL_STATUS[node.mIdx];
+            node.el.style.fill = isStatusPrimary ? moralColor : integrityColor;
+            node.circ.style.fill = isStatusPrimary ? integrityColor : moralColor;
+        } else if (currentScenario === 'collapse' && visitedHexes.has(node)) {
+            const collapseColor = "#F4A79D";
+            let moralColor = MORAL_STATUS[node.mIdx];
+            if (moralColor === 'white' || node.mIdx === 0) {
+                moralColor = node.q % 2 === 0 ? 'black' : 'grey';
+            }
+            node.el.style.fill = isStatusPrimary ? moralColor : collapseColor;
+            node.circ.style.fill = isStatusPrimary ? collapseColor : moralColor;
+        } else if (currentScenario === 'graygoo' && visitedHexes.has(node)) {
+            if (isStatusPrimary) {
+                node.el.style.fill = contagionMoral || MORAL_STATUS[node.mIdx];
+                node.circ.style.fill = isTakeoverComplete ? TAKE_YELLOW : TARGET_GRAY;
+            } else {
+                node.el.style.fill = isTakeoverComplete ? TAKE_YELLOW : TARGET_GRAY;
+                node.circ.style.fill = contagionMoral || MORAL_STATUS[node.mIdx];
+            }
+        }
+        node.circ.style.opacity = areCirclesVisible ? "1" : "0";
+    });
+}
+
+function spreadContagion(node) {
+    if (!node || visitedHexes.has(node) || currentScenario !== 'graygoo') return;
+    visitedHexes.add(node);
+    if (!contagionMoral) contagionMoral = MORAL_STATUS[node.mIdx];
+    node.el.style.stroke = TAKE_YELLOW;
+    node.el.style.strokeWidth = "2.5px";
+    const fillTimer = setTimeout(() => {
+        if (currentScenario !== 'graygoo') return;
+        renderTopology(); 
+    }, 200);
+    transitionTimers.push(fillTimer);
+    const neighbors = [...node.neighbors].sort(() => Math.random() - 0.5);
+    neighbors.forEach((neighbor, idx) => { 
+        if (!visitedHexes.has(neighbor)) { 
+            const timer = setTimeout(() => spreadContagion(neighbor), 120 + (idx * 40)); 
+            transitionTimers.push(timer); 
+        } 
+    });
+    const borderTimer = setTimeout(() => {
+        if (currentScenario !== 'graygoo') return;
+        node.el.style.stroke = "#787570";
+        node.el.style.strokeWidth = "1px";
+        if (visitedHexes.size === hexNodes.length) {
+            isTakeoverComplete = true;
+            triggerFinalYellowPhase();
+        }
+    }, 850);
+    transitionTimers.push(borderTimer);
+}
+
+function spreadEnclosure(node, delay) {
+  if (!node || enclosureVisited.has(node) || currentScenario !== 'dystopia') return;
+  enclosureVisited.add(node);
+
+  const timer = setTimeout(() => {
+    if (currentScenario !== 'dystopia') return;
+    renderTopology();
+    node.el.style.stroke = "#F4A79D"; 
+    node.el.style.strokeWidth = "2.5px"; 
+
+    const resetTimer = setTimeout(() => {
+        if (currentScenario === 'dystopia') node.el.style.strokeWidth = "1px";
+    }, 1000);
+    transitionTimers.push(resetTimer);
+
+    node.neighbors.forEach(neighbor => {
+      if (!enclosureVisited.has(neighbor)) {
+        spreadEnclosure(neighbor, Math.random() * 300 + 100);
+      }
+    });
+  }, delay);
+  transitionTimers.push(timer);
+}
+
+function spreadCollapse(node, delay) {
+  if (!node || visitedHexes.has(node) || currentScenario !== 'collapse') return;
+  visitedHexes.add(node);
+
+  const timer = setTimeout(() => {
+    if (currentScenario !== 'collapse') return;
+    renderTopology();
+    node.el.style.stroke = "#E68A73";
+    node.el.style.strokeWidth = "2.5px"; 
+
+    const resetTimer = setTimeout(() => {
+        if (currentScenario === 'collapse') node.el.style.strokeWidth = "1px";
+    }, 1000);
+    transitionTimers.push(resetTimer);
+
+    node.neighbors.forEach(neighbor => {
+      if (!visitedHexes.has(neighbor)) {
+        spreadCollapse(neighbor, Math.random() * 300 + 100);
+      }
+    });
+  }, delay);
+  transitionTimers.push(timer);
+}
+
+function spreadUplift(node, delay) {
+  if (!node || visitedHexes.has(node) || currentScenario !== 'utopia') return;
+  visitedHexes.add(node);
+  node.wasUtopian = true; // Set utopian history flag
+
+  const timer = setTimeout(() => {
+    if (currentScenario !== 'utopia') return;
+    const upliftBorder = "#E6D690"; 
+    renderTopology();
+    node.el.style.stroke = upliftBorder;
+    node.el.style.strokeWidth = "2.5px"; 
+
+    const resetTimer = setTimeout(() => {
+        if (currentScenario === 'utopia') node.el.style.strokeWidth = "1px";
+    }, 1000);
+    transitionTimers.push(resetTimer);
+
+    node.neighbors.forEach(neighbor => {
+      if (!visitedHexes.has(neighbor)) {
+        spreadUplift(neighbor, Math.random() * 300 + 100);
+      }
+    });
+  }, delay);
+  transitionTimers.push(timer);
+}
+
+function triggerFinalYellowPhase() {
+    const finalTimer = setTimeout(() => {
+        if (currentScenario !== 'graygoo') return;
+        renderTopology();
+    }, 600);
+    transitionTimers.push(finalTimer);
+}
+
+function updateScenario(i, p) { 
+  let sKey = 'clash';
+  if (i > 75 && p > 75) sKey = 'utopia'; 
+  else if (i > 75 && p < 25) sKey = 'dystopia'; 
+  else if (i < 25 && p > 75) sKey = 'graygoo'; 
+  else if (i < 25 && p < 25) sKey = 'collapse'; 
+  else if (Math.abs(i-50) < 15 && Math.abs(p-50) < 15) sKey = 'clash';
+
+  document.querySelectorAll('.quad').forEach(q => {
+    q.classList.remove('active-utopia', 'active-dystopia', 'active-collapse', 'active-graygoo');
+  });
+  if (sKey !== 'clash') {
+    const activeQuad = document.getElementById(`q-${sKey}`);
+    if (activeQuad) activeQuad.classList.add(`active-${sKey}`);
+  }
+  
+  syncUI(Math.round(i), Math.round(p), sKey);
+  if (sKey === currentScenario) return;
+
+  // Reset wasUtopian history if moving back to Clash or Collapse
+  if (sKey === 'clash' || sKey === 'collapse' || sKey === 'graygoo') {
+    hexNodes.forEach(n => n.wasUtopian = false);
+  }
+
+  currentScenario = sKey;
+  isTakeoverComplete = false;
+  contagionMoral = null;
+  transitionTimers.forEach(clearTimeout); transitionTimers = []; 
+  visitedHexes.clear();
+  enclosureVisited.clear();
+
+  const matrix = document.getElementById('matrix');
+  if (sKey === 'clash') matrix.classList.add('clash-mode'); else matrix.classList.remove('clash-mode');
+  
+  if (sKey === 'dystopia') {
+    for(let start=0; start<3; start++) {
+      const seed = hexNodes[Math.floor(Math.random() * hexNodes.length)];
+      spreadEnclosure(seed, 0);
+    }
+  } else if (sKey === 'utopia') {
+    hexNodes.forEach(n => n.el.style.stroke = "var(--border)");
+    for(let start=0; start<3; start++) {
+      const seed = hexNodes[Math.floor(Math.random() * hexNodes.length)];
+      spreadUplift(seed, 0);
+    }
+  } else if (sKey === 'graygoo') {
+    spreadContagion(hexNodes[Math.floor(Math.random() * hexNodes.length)]);
+  } else if (sKey === 'collapse') {
+    for(let start=0; start<3; start++) {
+      const seed = hexNodes[Math.floor(Math.random() * hexNodes.length)];
+      spreadCollapse(seed, 0);
+    }
+  } else {
+    renderTopology(); 
+  }
+
+  const data = SCENARIOS[sKey];
+  document.getElementById('scenario-name').textContent = data.name;
+  document.getElementById('scenario-sub').textContent = data.sub;
+  document.getElementById('narrative-body').innerHTML = data.body;
+}
+
+function syncUI(i, p, sKey) {
+    document.querySelectorAll('.s-btn').forEach(b => b.classList.remove('active-all', 'active-clash', 'active-takeover', 'active-enclosure', 'active-collapse', 'active-uplift'));
+    if (sKey === 'graygoo') document.getElementById('s-takeover').classList.add('active-takeover');
+    else if (sKey === 'dystopia') document.getElementById('s-enclosure').classList.add('active-enclosure');
+    else if (sKey === 'collapse') document.getElementById('s-collapse').classList.add('active-collapse');
+    else if (sKey === 'utopia') document.getElementById('s-uplift').classList.add('active-uplift');
+    else if (sKey === 'clash') document.getElementById('s-clash').classList.add('active-clash');
+}
+
+function showGlossary() {
+    document.querySelectorAll('.s-btn').forEach(b => b.classList.remove('active-all', 'active-clash', 'active-takeover', 'active-enclosure', 'active-collapse', 'active-uplift'));
+    document.getElementById('s-all').classList.add('active-all');
+    document.getElementById('scenario-name').textContent = GLOSSARY.title;
+    document.getElementById('scenario-sub').textContent = GLOSSARY.sub;
+    document.getElementById('narrative-body').innerHTML = GLOSSARY.body;
+}
+
+function syncSliders() {
+  const dot = document.getElementById('dot'); const style = window.getComputedStyle(dot); const matrixRect = document.getElementById('matrix').getBoundingClientRect();
+  let p = (parseFloat(style.left) / matrixRect.width) * 100, i = 100 - (parseFloat(style.top) / matrixRect.height) * 100;
+  document.getElementById('ival').textContent = Math.round(i) + '%'; document.getElementById('pval').textContent = Math.round(p) + '%';
+  document.getElementById('isl').value = Math.round(i); document.getElementById('psl').value = Math.round(p);
+  animationFrame = requestAnimationFrame(syncSliders);
+}
+
+function updateButtonStates() {
+    document.getElementById('btn-i-up').disabled = (integrity >= 100);
+    document.getElementById('btn-i-dn').disabled = (integrity <= 0);
+    document.getElementById('btn-p-up').disabled = (permeability >= 100);
+    document.getElementById('btn-p-dn').disabled = (permeability <= 0);
+    document.getElementById('btn-b-up').disabled = (integrity >= 100 && permeability >= 100);
+    document.getElementById('btn-b-dn').disabled = (integrity <= 0 && permeability <= 0);
+}
+
+function snapTo(i, p) {
+  cancelAnimationFrame(animationFrame); 
+  integrity = i; 
+  permeability = p;
+  const dot = document.getElementById('dot'); 
+  dot.style.left = p + '%'; 
+  dot.style.top = (100 - i) + '%';
+  syncSliders(); 
+  updateScenario(i, p); 
+  updateButtonStates();
+  setTimeout(() => cancelAnimationFrame(animationFrame), 1300);
+}
+
+function moveCommand(axis, dir) { 
+    if (axis === 'integrity') {
+        let target = dir > 0 ? 100 : 0;
+        if (integrity !== target) snapTo(target, permeability); 
+    } else {
+        let target = dir > 0 ? 100 : 0;
+        if (permeability !== target) snapTo(integrity, target);
+    }
+}
+
+function toggleTheme() { const d = document.documentElement; d.setAttribute('data-theme', d.getAttribute('data-theme')==='dark'?'light':'dark'); }
+
+window.onload = () => { 
+  initContiguousSphere(); 
+  snapTo(50, 50); 
+  updateLegendUI(); 
+  updateButtonStates();
+  document.getElementById('label-integrity').classList.add('active-view');
+  document.getElementById('label-circle-off').classList.add('active-view');
+  document.getElementById('legend-circ-row').style.opacity = "0.2";
+  renderTopology(); 
+};
+</script>
+</body>
+</html>
